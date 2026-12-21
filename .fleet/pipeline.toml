@@ -1,0 +1,55 @@
+# Fleet CI (Justin's self-hosted runners). Moved from .github/workflows/ci.yml.
+# Each [[job]] posts a GitHub check named fleet/<job>. The macos-15 jobs run on
+# Justin's MacBook (Apple silicon), whose Xcode/Swift is newer than macos-15's.
+version = 1
+
+[[job]]
+name = "build-and-test"
+runner = "mac"
+timeout = "60m"
+on = ["push:main", "pull_request:main"]
+
+[[job.step]]
+name = "Toolchain"
+run = "xcodebuild -version && swift --version"
+
+[[job.step]]
+name = "Build"
+run = "swift build"
+
+[[job.step]]
+name = "Test"
+run = "swift test"
+
+[[job.step]]
+name = "Build Release"
+run = "swift build -c release"
+
+[[job]]
+name = "lint"
+runner = "mac"
+timeout = "15m"
+on = ["push:main", "pull_request:main"]
+
+[[job.step]]
+name = "swift-format lint"
+run = "swift format lint --strict --recursive Sources/ Tests/"
+
+# Bun 1.3.10 from mise, as setup-bun pinned it on Actions (the Mac's default
+# Bun is newer). The Actions artifact upload of the Story 5.3 remediation files
+# is not reproduced; Fleet keeps the full job log instead.
+[[job]]
+name = "web-build"
+runner = "mac"
+timeout = "20m"
+on = ["push:main", "pull_request:main"]
+
+[[job.step]]
+name = "Install Web dependencies"
+dir = "Web"
+run = "mise exec bun@1.3.10 -- bun install --frozen-lockfile"
+
+[[job.step]]
+name = "Build Web"
+dir = "Web"
+run = "mise exec bun@1.3.10 -- bun run build"
